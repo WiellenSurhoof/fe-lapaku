@@ -1,6 +1,8 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000'
+// Lewat proxy Vite → tidak ada CORS karena same-origin
+// Vite proxy: /api/* → http://localhost:3000/* (prefix /api distrip)
+const BASE_URL = '/api'
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -26,7 +28,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const isLoginRequest = error.config?.url?.includes('/auth/login')
+    // Jangan redirect jika error terjadi saat proses login itu sendiri
+    if (error.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'

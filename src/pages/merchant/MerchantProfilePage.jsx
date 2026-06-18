@@ -113,7 +113,7 @@ export const MerchantProfilePage = () => {
                   <div key={ms.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
                     <div>
                       <p className="font-medium text-gray-900">
-                        {ms.Stall?.stall_name || `Lapak #${ms.stall_id}`}
+                        {ms.Stall?.stall_number || `Lapak #${ms.stall_id}`}
                       </p>
                       <p className="text-xs text-gray-500">
                         {ms.Stall?.Zone?.nama || ''} •{' '}

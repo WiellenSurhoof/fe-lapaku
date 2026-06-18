@@ -19,7 +19,7 @@ export const StallsPage = () => {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [sortBy, setSortBy] = useState('stall_name')
+  const [sortBy, setSortBy] = useState('stall_number')
   const [order, setOrder] = useState('ASC')
   const [modalOpen, setModalOpen] = useState(false)
   const [editData, setEditData] = useState(null)
@@ -34,7 +34,7 @@ export const StallsPage = () => {
     try {
       const res = await stallService.getAll({
         page, limit,
-        stall_name: debouncedSearch || undefined,
+        stall_number: debouncedSearch || undefined,
         status: statusFilter || undefined,
         sortBy, order,
       })
@@ -67,10 +67,10 @@ export const StallsPage = () => {
 
   const columns = [
     {
-      key: 'stall_name',
+      key: 'stall_number',
       label: 'No. Lapak',
-      sortKey: 'stall_name',
-      render: (row) => <span className="font-semibold text-gray-900">{row.stall_name}</span>,
+      sortKey: 'stall_number',
+      render: (row) => <span className="font-semibold text-gray-900">{row.stall_number}</span>,
     },
     {
       key: 'zone',
@@ -126,7 +126,7 @@ export const StallsPage = () => {
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input type="text" placeholder="Cari nomor lapak..." value={search}
+          <input type="text" placeholder="Cari nomor lapak..." value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500" />
           </div>

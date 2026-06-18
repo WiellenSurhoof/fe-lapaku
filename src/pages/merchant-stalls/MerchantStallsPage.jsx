@@ -69,7 +69,7 @@ export const MerchantStallsPage = () => {
       label: 'Lapak',
       render: (row) => (
         <div>
-          <p className="font-medium text-gray-900">{row.Stall?.stall_name || '-'}</p>
+          <p className="font-medium text-gray-900">{row.Stall?.stall_number || '-'}</p>
           <p className="text-xs text-gray-400">{row.Stall?.Zone?.nama || row.Stall?.zone?.nama || ''}</p>
         </div>
       ),

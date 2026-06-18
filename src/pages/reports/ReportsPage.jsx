@@ -1,38 +1,51 @@
 import { useState, useEffect, useCallback } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, FileSpreadsheet, FileText } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { DataTable } from '../../components/table/DataTable'
 import { Pagination } from '../../components/ui/Pagination'
 import { StatusBadge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
 import { paymentService } from '../../services/paymentService'
 import { usePagination } from '../../hooks/usePagination'
 import { extractErrorMessage, formatCurrency, formatDate } from '../../utils/formatters'
 
 export const ReportsPage = () => {
   const [payments, setPayments] = useState([])
+  const [allPayments, setAllPayments] = useState([])
   const [total, setTotal] = useState(0)
   const [totalAmount, setTotalAmount] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [exporting, setExporting] = useState(null) // 'xlsx' | 'pdf' | null
 
   const { page, limit, setPage } = usePagination()
 
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      // Fetch paginated for table
-      const res = await paymentService.getAll({ page, limit, status: 'menunggak' })
-      const d = res.data?.data
-      const list = d?.data || d || []
-      setPayments(list)
-      setTotal(d?.total || list.length || 0)
+      // Gunakan endpoint dedicated /payments/arrears
+      const res = await paymentService.getArrears()
+      const responseData = res.data?.data
 
-      // Fetch all for total calculation
-      const allRes = await paymentService.getAll({ limit: 10000, status: 'menunggak' })
-      const allData = allRes.data?.data
-      const allList = allData?.data || allData || []
-      setTotalAmount(allList.reduce((sum, p) => sum + Number(p.nominal || 0), 0))
+      // API bisa return { data: [...], total_tunggakan: ... } atau array langsung
+      const list = Array.isArray(responseData)
+        ? responseData
+        : Array.isArray(responseData?.data)
+        ? responseData.data
+        : []
+
+      setAllPayments(list)
+      setTotal(list.length)
+      setTotalAmount(
+        responseData?.total_tunggakan ||
+        responseData?.total_nominal ||
+        list.reduce((s, p) => s + Number(p.nominal || 0), 0)
+      )
+
+      // Paginasi manual
+      const paginated = list.slice((page - 1) * limit, page * limit)
+      setPayments(paginated)
     } catch (err) {
       toast.error(extractErrorMessage(err))
     } finally {
@@ -41,6 +54,40 @@ export const ReportsPage = () => {
   }, [page, limit])
 
   useEffect(() => { fetchData() }, [fetchData])
+
+  // Update paginated slice saat page berubah tanpa re-fetch
+  useEffect(() => {
+    const paginated = allPayments.slice((page - 1) * limit, page * limit)
+    setPayments(paginated)
+  }, [page, limit, allPayments])
+
+  const handleExport = async (type) => {
+    setExporting(type)
+    try {
+      const res =
+        type === 'xlsx'
+          ? await paymentService.exportXlsx({ status: 'menunggak' })
+          : await paymentService.exportPdf({ status: 'menunggak' })
+
+      const blob = new Blob([res.data], {
+        type:
+          type === 'xlsx'
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            : 'application/pdf',
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `laporan-tunggakan.${type}`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success(`Export ${type.toUpperCase()} berhasil`)
+    } catch (err) {
+      toast.error(extractErrorMessage(err))
+    } finally {
+      setExporting(null)
+    }
+  }
 
   const columns = [
     {
@@ -55,7 +102,7 @@ export const ReportsPage = () => {
     {
       key: 'stall',
       label: 'Lapak',
-      render: (row) => row.MerchantStall?.Stall?.stall_name || '-',
+      render: (row) => row.MerchantStall?.Stall?.stall_number || '-',
     },
     {
       key: 'nominal',
@@ -66,6 +113,11 @@ export const ReportsPage = () => {
       key: 'payment_date',
       label: 'Tanggal',
       render: (row) => formatDate(row.payment_date),
+    },
+    {
+      key: 'bulan_tahun',
+      label: 'Periode',
+      render: (row) => row.bulan && row.tahun ? `${row.bulan}/${row.tahun}` : '-',
     },
     {
       key: 'status',
@@ -84,6 +136,28 @@ export const ReportsPage = () => {
       <PageHeader
         title="Laporan Tunggakan"
         description="Daftar pembayaran dengan status menunggak"
+        action={
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<FileSpreadsheet className="w-4 h-4" />}
+              loading={exporting === 'xlsx'}
+              onClick={() => handleExport('xlsx')}
+            >
+              Export XLSX
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<FileText className="w-4 h-4" />}
+              loading={exporting === 'pdf'}
+              onClick={() => handleExport('pdf')}
+            >
+              Export PDF
+            </Button>
+          </div>
+        }
       />
 
       <div className="mb-6">
@@ -98,14 +172,24 @@ export const ReportsPage = () => {
 
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
         <div className="flex items-center gap-2 mb-4">
-          <div className="w-2 h-2 bg-red-500 rounded-full" />
+          <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
           <h2 className="text-sm font-semibold text-gray-700">
-            Total {total} data menunggak
+            {total} data menunggak
           </h2>
         </div>
-        <DataTable columns={columns} data={payments} loading={loading}
-          emptyMessage="Tidak ada tunggakan saat ini" />
-        <Pagination page={page} totalPages={Math.ceil(total / limit)} total={total} limit={limit} onPageChange={setPage} />
+        <DataTable
+          columns={columns}
+          data={payments}
+          loading={loading}
+          emptyMessage="Tidak ada tunggakan saat ini"
+        />
+        <Pagination
+          page={page}
+          totalPages={Math.ceil(total / limit)}
+          total={total}
+          limit={limit}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   )

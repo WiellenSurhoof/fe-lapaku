@@ -23,8 +23,8 @@ export const formatDateInput = (date) => {
 export const getImageUrl = (path) => {
   if (!path) return null
   if (path.startsWith('http')) return path
-  const base = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000'
-  return `${base.replace('/api', '')}/${path}`
+  // Gambar diakses langsung ke backend, bukan lewat proxy
+  return `http://localhost:3000/${path}`
 }
 
 export const getInitials = (name) => {

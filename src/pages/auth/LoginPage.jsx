@@ -29,6 +29,9 @@ export const LoginPage = () => {
         navigate('/')
       }
     } catch (err) {
+      // Log detail error ke console untuk debugging
+      console.error('[Login Error]', err)
+      console.error('[Response]', err?.response?.data)
       toast.error(extractErrorMessage(err))
     } finally {
       setLoading(false)

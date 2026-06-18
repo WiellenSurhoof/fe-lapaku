@@ -10,21 +10,11 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
   },
   build: {
     chunkSizeWarningLimit: 800,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'router': ['react-router-dom'],
-          'charts': ['recharts'],
-          'forms': ['react-hook-form', 'react-hot-toast'],
-          'utils': ['axios', 'lucide-react'],
-        },
-      },
-    },
   },
 })

@@ -79,7 +79,7 @@ export const MerchantStallModal = ({ isOpen, onClose, editData, onSuccess }) => 
           <option value="">Pilih lapak</option>
           {stalls.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.stall_name} — {s.Zone?.nama || s.zone?.nama || ''} ({s.status})
+              {s.stall_number} — {s.Zone?.nama || s.zone?.nama || ''} ({s.status})
             </option>
           ))}
         </Select>
